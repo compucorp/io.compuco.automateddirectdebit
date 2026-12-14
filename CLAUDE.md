@@ -24,13 +24,13 @@ CiviCRM extension that enables recurring contributions to switch to direct debit
 ### Testing
 ```bash
 # Run all tests
-phpunit5
+phpunit9
 
 # Run a single test file
-phpunit5 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
+phpunit9 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
 
 # Run a specific test method
-phpunit5 --filter testMethodName
+phpunit9 --filter testMethodName
 ```
 
 ### Linting

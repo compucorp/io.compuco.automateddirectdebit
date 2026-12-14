@@ -19,7 +19,7 @@ This document defines core development standards that apply across all AI tools 
 
 ### Before Pushing
 
-1. Run tests: `phpunit5`
+1. Run tests: `phpunit9`
 2. Run linter: `./bin/phpcs.phar --standard=phpcs-ruleset.xml <changed-files>`
 3. Review your own diff: `git diff --staged`
 
@@ -68,7 +68,7 @@ This document defines core development standards that apply across all AI tools 
 
 Before requesting merge:
 
-- [ ] All tests pass (`phpunit5`)
+- [ ] All tests pass (`phpunit9`)
 - [ ] No linting errors (`./bin/phpcs.phar --standard=phpcs-ruleset.xml`)
 - [ ] PHPStan passes (if configured)
 - [ ] Code has been self-reviewed

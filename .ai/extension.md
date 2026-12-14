@@ -115,13 +115,13 @@ class MyTest extends BaseHeadlessTest {
 
 ```bash
 # All tests
-phpunit5
+phpunit9
 
 # Single file
-phpunit5 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
+phpunit9 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
 
 # Single method
-phpunit5 --filter testMethodName
+phpunit9 --filter testMethodName
 ```
 
 ### Test Isolation
