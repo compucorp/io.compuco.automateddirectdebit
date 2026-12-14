@@ -281,19 +281,19 @@ public function testComplexOperation(): void {
 
 ```bash
 # Run all tests
-phpunit5
+phpunit9
 
 # Run specific test file
-phpunit5 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
+phpunit9 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
 
 # Run specific test method
-phpunit5 --filter testSwitchToDirectDebitPaymentScheme
+phpunit9 --filter testSwitchToDirectDebitPaymentScheme
 
 # Run with verbose output
-phpunit5 --verbose
+phpunit9 --verbose
 
 # Run with code coverage (if configured)
-phpunit5 --coverage-html coverage/
+phpunit9 --coverage-html coverage/
 ```
 
 ## Debugging Failing Tests

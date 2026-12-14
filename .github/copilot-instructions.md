@@ -90,10 +90,10 @@ When reviewing PRs, check for:
 
 ```bash
 # Run tests
-phpunit5
+phpunit9
 
 # Run specific test
-phpunit5 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
+phpunit9 tests/phpunit/CRM/Api4/AutoDirectDebitPaymentPlanTest.php
 
 # Check linting
 ./bin/phpcs.phar --standard=phpcs-ruleset.xml <file>

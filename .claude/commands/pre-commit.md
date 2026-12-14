@@ -20,7 +20,7 @@ If linting fails, show errors and suggest running auto-fix:
 ### 2. Run Tests
 
 ```bash
-phpunit5
+phpunit9
 ```
 
 Report any test failures.
