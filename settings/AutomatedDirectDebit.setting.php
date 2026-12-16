@@ -22,7 +22,7 @@ return [
     'group_name' => 'MembershipExtras: Payment Plan',
     'group' => 'membershipextras_paymentplan',
     'name' => 'automateddirectdebit_collect_from_inactive_plans',
-    'title' => 'Take payments on plans that are not the latest in their series',
+    'title' => ts('Take payments on plans that are not the latest in their series'),
     'type' => 'Boolean',
     'html_type' => 'checkbox',
     'quick_form_type' => 'Element',
