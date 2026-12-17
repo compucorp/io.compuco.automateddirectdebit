@@ -19,6 +19,8 @@ class CRM_Automateddirectdebit_Upgrader extends CRM_Extension_Upgrader_Base {
     foreach ($configurationSteps as $step) {
       $step->apply();
     }
+
+    \Civi::settings()->set('automateddirectdebit_collect_from_inactive_plans', TRUE);
   }
 
   public function enable() {
@@ -58,6 +60,18 @@ class CRM_Automateddirectdebit_Upgrader extends CRM_Extension_Upgrader_Base {
     $this->ctx->log->info('Applying update 1000');
 
     (new CRM_Automateddirectdebit_Setup_Configure_AddMandateSchemetoDDMandateInformation())->apply();
+
+    return TRUE;
+  }
+
+  /**
+   * Existing sites keep collecting from the latest plan in a series only,
+   * until the setting is switched on for them.
+   */
+  public function upgrade_1001() {
+    $this->ctx->log->info('Applying update 1001');
+
+    \Civi::settings()->set('automateddirectdebit_collect_from_inactive_plans', FALSE);
 
     return TRUE;
   }
