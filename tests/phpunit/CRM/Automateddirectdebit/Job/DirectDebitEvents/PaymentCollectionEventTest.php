@@ -651,6 +651,49 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEventTest 
     $this->assertEquals([[$overdue['id'], 100, 'MANDATE_' . $plan['id']]], $this->collectedPayments);
   }
 
+  /**
+   * @dataProvider mandateSchemeProvider
+   */
+  public function testDonationCollectedByGoCardlessSubscriptionIsNotCollected($scheme) {
+    foreach ([FALSE, TRUE] as $settingValue) {
+      \Civi::settings()->set(self::COLLECT_FROM_INACTIVE_PLANS, $settingValue);
+      $this->collectedPayments = [];
+      $donation = $this->createPlan('In Progress', $scheme, NULL, 'SB000TEST');
+      $this->createContribution($donation['id'], 'Pending');
+
+      $this->runPaymentCollectionJob();
+
+      $this->assertSame([], $this->collectedPayments);
+    }
+  }
+
+  /**
+   * @dataProvider isActiveProvider
+   */
+  public function testPlanWithoutSubscriptionIsCollectedWhateverItsIsActiveWhenSettingIsYes($isActive) {
+    \Civi::settings()->set(self::COLLECT_FROM_INACTIVE_PLANS, TRUE);
+    $plan = $this->createPlan('In Progress', 'bacs', $isActive);
+    $contribution = $this->createContribution($plan['id'], 'Pending');
+
+    $this->runPaymentCollectionJob();
+
+    $this->assertEquals([[$contribution['id'], 100, 'MANDATE_' . $plan['id']]], $this->collectedPayments);
+  }
+
+  public function testSwitchingTheSettingOnNeverCollectsLessThanBefore() {
+    $plan = $this->createPlan('In Progress', 'bacs', TRUE, 'SB000OLD');
+
+    foreach ([FALSE, TRUE] as $settingValue) {
+      \Civi::settings()->set(self::COLLECT_FROM_INACTIVE_PLANS, $settingValue);
+      $this->collectedPayments = [];
+      $contribution = $this->createContribution($plan['id'], 'Pending');
+
+      $this->runPaymentCollectionJob();
+
+      $this->assertEquals([[$contribution['id'], 100, 'MANDATE_' . $plan['id']]], $this->collectedPayments);
+    }
+  }
+
   public function testCollectFromInactivePlansSettingIsYesOnNewInstall() {
     $this->assertTrue((bool) \Civi::settings()->getExplicit(self::COLLECT_FROM_INACTIVE_PLANS));
     $this->assertFalse(
@@ -708,6 +751,14 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEventTest 
     ];
   }
 
+  public function isActiveProvider() {
+    return [
+      'Yes' => [TRUE],
+      'No' => [FALSE],
+      'blank' => [NULL],
+    ];
+  }
+
   public function stoppedPlanProvider() {
     return [
       'Bacs, Cancelled' => ['bacs', 'Cancelled'],
@@ -742,11 +793,27 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEventTest 
 
   /**
    * Creates a payment plan with a mandate.
+   *
+   * @param string $status
+   * @param string|null $mandateScheme
+   * @param bool|null $isActive NULL is what CiviCRM stores when staff save the edit form without choosing a value.
+   * @param string|null $processorId
    */
-  private function createPlan($status, $mandateScheme, $isActive) {
+  private function createPlan($status, $mandateScheme, $isActive, $processorId = NULL) {
     $plan = $this->createRecurringContribution($status);
     $this->setupMandateInformation($plan['id'], 'MANDATE_' . $plan['id'], $mandateScheme);
-    $this->setupPaymentPlanExtraAttributes($plan['id'], $isActive);
+    $this->setupPaymentPlanExtraAttributes($plan['id'], (bool) $isActive);
+    if ($isActive === NULL) {
+      CRM_Core_DAO::executeQuery('UPDATE civicrm_value_payment_plan_extra_attributes SET is_active = NULL WHERE entity_id = %1', [
+        1 => [$plan['id'], 'Integer'],
+      ]);
+    }
+    if ($processorId !== NULL) {
+      \Civi\Api4\ContributionRecur::update()
+        ->addWhere('id', '=', $plan['id'])
+        ->addValue('processor_id', $processorId)
+        ->execute();
+    }
 
     return $plan;
   }

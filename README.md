@@ -17,7 +17,9 @@ Before switching it on for an existing site:
 2. Cancel the ones that should not be collected. If a newer plan uses the same mandate, cancel only the instalment, not the old plan, because cancelling the plan also cancels the mandate.
 3. Switch the setting on.
 
-On a new site with imported plans, do steps 1 and 2 after the import, and only then switch on the scheduled job "External Direct Debit Payment Collection". The job is off on a new install. The importer sets Is Active to No when `payment_plan_is_active` is blank, so an imported plan can count as an old plan even if it was never replaced.
+On a new site with imported plans, do steps 1 and 2 after the import, and only then switch on the scheduled job "External Direct Debit Payment Collection". The job is off on a new install. Check the plan statuses too: every imported plan that has a mandate and is not Cancelled or Failed is collected.
+
+Recurring donations that GoCardless collects itself, by subscription, are left out.
 
 ## Tests
 

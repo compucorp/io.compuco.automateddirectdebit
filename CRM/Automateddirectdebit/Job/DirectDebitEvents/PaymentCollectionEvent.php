@@ -92,6 +92,11 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEvent {
     if (!\Civi::settings()->get('automateddirectdebit_collect_from_inactive_plans')) {
       $query->where("ppea.is_active = 1");
     }
+    else {
+      // A recurring donation gets an Is Active record too when staff save its edit form. If its processor_id is a
+      // GoCardless subscription ID (SB...), GoCardless already collects it, and we would charge the donor twice.
+      $query->where("ppea.is_active = 1 OR cr.processor_id IS NULL OR cr.processor_id NOT LIKE 'SB%'");
+    }
 
     return $query;
   }
