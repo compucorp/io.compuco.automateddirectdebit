@@ -651,99 +651,6 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEventTest 
     $this->assertEquals([[$overdue['id'], 100, 'MANDATE_' . $plan['id']]], $this->collectedPayments);
   }
 
-  /**
-   * The list agreed with a client must be what the job really takes.
-   */
-  public function testClientListMatchesWhatTheJobCollectsFromInactivePlans() {
-    \Civi::settings()->set(self::COLLECT_FROM_INACTIVE_PLANS, TRUE);
-    foreach (['bacs', 'sepa_core', NULL] as $scheme) {
-      $inactivePlan = $this->createPlan('Completed', $scheme, FALSE);
-      $this->createContributionWithDate($inactivePlan['id'], 'Pending', date('Y-m-d', strtotime('-3 years')));
-      $this->createContribution($inactivePlan['id'], 'Pending');
-      $this->createContribution($inactivePlan['id'], 'Partially paid');
-      $this->createContribution($inactivePlan['id'], 'Completed');
-      $inProgress = $this->createContribution($inactivePlan['id'], 'Pending');
-      $this->setupPaymentInProgress($inProgress['id']);
-
-      $cancelledPlan = $this->createPlan('Cancelled', $scheme, FALSE);
-      $this->createContribution($cancelledPlan['id'], 'Pending');
-    }
-
-    $listed = [];
-    foreach ($this->getClientList() as $row) {
-      $this->assertSame('first run', $row['taken']);
-      $listed[] = [$row['instalment_id'], $row['owed'], 'MANDATE_' . $row['plan_id']];
-    }
-    $this->runPaymentCollectionJob();
-
-    $this->assertCount(9, $listed);
-    $this->assertEqualsCanonicalizing($this->collectedPayments, $listed);
-  }
-
-  /**
-   * The job does not check the mandate status held in CiviCRM, so the list can't hide these plans.
-   */
-  public function testClientListIncludesPlansWithMandateThatIsInactiveInCiviCRM() {
-    \Civi::settings()->set(self::COLLECT_FROM_INACTIVE_PLANS, TRUE);
-    $plan = $this->createPlan('In Progress', 'bacs', FALSE);
-    $contribution = $this->createContribution($plan['id'], 'Pending');
-    CRM_Core_DAO::executeQuery('UPDATE civicrm_value_external_dd_mandate_information SET mandate_status = 0 WHERE entity_id = %1', [
-      1 => [$plan['id'], 'Integer'],
-    ]);
-
-    $list = $this->getClientList();
-    $this->runPaymentCollectionJob();
-
-    $this->assertEquals([[$contribution['id'], 100, 'MANDATE_' . $plan['id']]], $this->collectedPayments);
-    $this->assertCount(1, $list);
-    $this->assertEquals($contribution['id'], $list[0]['instalment_id']);
-    $this->assertSame('only if the mandate is active at GoCardless', $list[0]['taken']);
-  }
-
-  public function testClientListLeavesOutActivePlansAndShowsLaterInstalments() {
-    $activePlan = $this->createPlan('In Progress', 'bacs', TRUE);
-    $this->createContribution($activePlan['id'], 'Pending');
-    $inactivePlan = $this->createPlan('In Progress', 'bacs', FALSE);
-    $later = $this->createContributionWithDate($inactivePlan['id'], 'Pending', date('Y-m-d', strtotime('+1 month')));
-
-    $list = $this->getClientList();
-
-    $this->assertEquals([[$later['id'], 'when due']], array_map(function ($row) {
-      return [$row['instalment_id'], $row['taken']];
-    }, $list));
-  }
-
-  public function testClientListWarnsThatAMemberWhoSignedUpTwiceWouldBeChargedTwice() {
-    $membership = $this->createMembership();
-    $firstPlan = $this->createPlan('In Progress', 'bacs', FALSE);
-    $firstInstalment = $this->createContribution($firstPlan['id'], 'Pending');
-    $this->linkToMembership($firstInstalment['id'], $membership['id']);
-    $this->assertSame('no', $this->getClientList()[0]['other_plan_covers_same_period']);
-
-    $secondPlan = $this->createPlan('In Progress', 'bacs', TRUE);
-    $secondInstalment = $this->createContribution($secondPlan['id'], 'Pending');
-    $this->linkToMembership($secondInstalment['id'], $membership['id']);
-
-    $list = $this->getClientList();
-    $this->assertCount(1, $list);
-    $this->assertEquals($firstInstalment['id'], $list[0]['instalment_id']);
-    $this->assertEquals($secondPlan['id'], $list[0]['replaced_by']);
-    $this->assertSame('YES: would be charged twice', $list[0]['other_plan_covers_same_period']);
-  }
-
-  public function testClientListWarnsThatARenewedPlanUsesTheSameMandate() {
-    $oldPlan = $this->createPlan('Completed', 'bacs', FALSE);
-    $this->createContribution($oldPlan['id'], 'Pending');
-    $this->assertSame('cancel the plan', $this->getClientList()[0]['if_not_collecting']);
-
-    $renewedPlan = $this->createPlan('In Progress', 'bacs', TRUE);
-    $this->setupMandateInformation($renewedPlan['id'], 'MANDATE_' . $oldPlan['id'], 'bacs');
-
-    $row = $this->getClientList()[0];
-    $this->assertEquals($renewedPlan['id'], $row['mandate_also_used_by']);
-    $this->assertSame('cancel the instalment only, NOT the plan', $row['if_not_collecting']);
-  }
-
   public function testCollectFromInactivePlansSettingIsYesOnNewInstall() {
     $this->assertTrue((bool) \Civi::settings()->getExplicit(self::COLLECT_FROM_INACTIVE_PLANS));
     $this->assertFalse(
@@ -827,38 +734,6 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEventTest 
 
   private function runPaymentCollectionJob() {
     civicrm_api3('ExternalDirectDebitPaymentCollectionJob', 'run');
-  }
-
-  /**
-   * Runs the read-only query that lists what the job would take from inactive plans.
-   */
-  private function getClientList() {
-    $query = file_get_contents(CRM_Automateddirectdebit_ExtensionUtil::path('docs/instalments-on-old-plans.sql'));
-
-    return CRM_Core_DAO::executeQuery($query)->fetchAll();
-  }
-
-  private function createMembership() {
-    $membershipType = \Civi\Api4\MembershipType::create()
-      ->addValue('name', 'Test membership type')
-      ->addValue('member_of_contact_id', $this->contact['id'])
-      ->addValue('financial_type_id', 1)
-      ->addValue('duration_unit', 'year')
-      ->addValue('duration_interval', 1)
-      ->addValue('period_type', 'rolling')
-      ->execute()->first();
-
-    return \Civi\Api4\Membership::create()
-      ->addValue('contact_id', $this->contact['id'])
-      ->addValue('membership_type_id', $membershipType['id'])
-      ->execute()->first();
-  }
-
-  private function linkToMembership($contributionId, $membershipId) {
-    CRM_Core_DAO::executeQuery('INSERT INTO civicrm_membership_payment (membership_id, contribution_id) VALUES (%1, %2)', [
-      1 => [$membershipId, 'Integer'],
-      2 => [$contributionId, 'Integer'],
-    ]);
   }
 
   private function getExtensionUpgrader() {

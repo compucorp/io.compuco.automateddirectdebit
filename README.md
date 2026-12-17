@@ -9,21 +9,15 @@ Lets recurring contributions switch to a direct debit payment scheme (BACS, SEPA
 
 ## Unpaid instalments on old plans
 
-When a plan is renewed or replaced, its **Is Active** is set to No. The setting **Take payments on plans that are not the latest in their series** (Payment Plan Settings page) decides whether the collection job still takes what is unpaid on it. It is off on existing sites and on for new installs.
+When a plan is renewed or replaced, its **Is Active** is set to No. The setting **Take payments on plans that are not the latest in their series** (Payment Plan Settings page) decides whether the collection job still takes what is unpaid on it. It is off on existing sites and on for new installs. There is no limit on how old an instalment can be.
 
-There is no limit on how old an instalment can be. Check what would be taken:
+Before switching it on for an existing site:
 
-- **on an existing site, before the setting is switched on**;
-- **on a new install, after plans are imported and before the first run of "External Direct Debit Payment Collection"**. The importer stores Is Active = No when `payment_plan_is_active` is left blank, so an imported plan can count as an old plan even if it was never replaced.
+1. Agree with the client what to do with each unpaid instalment on their old plans: collect it, cancel it, or contact the member first.
+2. Cancel the ones that should not be collected. If a newer plan uses the same mandate, cancel only the instalment, not the old plan, because cancelling the plan also cancels the mandate.
+3. Switch the setting on.
 
-To check:
-
-1. Run [docs/instalments-on-old-plans.sql](docs/instalments-on-old-plans.sql) on the site's CiviCRM database (MySQL 8). It only reads, and lists every instalment that would be taken: when, how much, and whether another plan already covers the same period.
-2. Agree each row with the client: collect it, cancel it, or contact the member first.
-3. For an instalment that should not be collected, do what the `if_not_collecting` column says. Where it says to cancel the instalment only, do not cancel the plan: the newer plan uses the same mandate, and cancelling the old plan cancels that mandate too.
-4. Run the query again. When only agreed instalments are left, switch the setting on, or start the job on a new install.
-
-The list covers old plans only. Unpaid instalments on the latest plans are taken whatever the setting is, so check those as well after an import.
+On a new site with imported plans, do steps 1 and 2 after the import, and only then switch on the scheduled job "External Direct Debit Payment Collection". The job is off on a new install. The importer sets Is Active to No when `payment_plan_is_active` is blank, so an imported plan can count as an old plan even if it was never replaced.
 
 ## Tests
 
