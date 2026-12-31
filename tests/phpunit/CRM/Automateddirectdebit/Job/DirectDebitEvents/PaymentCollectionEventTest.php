@@ -694,6 +694,22 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEventTest 
     }
   }
 
+  /**
+   * @dataProvider contactNotToCollectFromProvider
+   */
+  public function testNothingIsCollectedFromDeceasedOrTrashedContact($scheme, $contactField) {
+    $plan = $this->createPlan('In Progress', $scheme, TRUE);
+    $this->createContribution($plan['id'], 'Pending');
+    \Civi\Api4\Contact::update(FALSE)
+      ->addWhere('id', '=', $this->contact['id'])
+      ->addValue($contactField, TRUE)
+      ->execute();
+
+    $this->runPaymentCollectionJob();
+
+    $this->assertEmpty($this->collectedPayments);
+  }
+
   public function testCollectFromInactivePlansSettingIsYesOnNewInstall() {
     $this->assertTrue((bool) \Civi::settings()->getExplicit(self::COLLECT_FROM_INACTIVE_PLANS));
     $this->assertFalse(
@@ -740,6 +756,15 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEventTest 
     $menuItem = CRM_Core_Menu::get('civicrm/admin/payment_plan_settings');
 
     $this->assertSame($isAllowed, (bool) CRM_Core_Permission::checkMenuItem($menuItem));
+  }
+
+  public function contactNotToCollectFromProvider() {
+    return [
+      'BACS, deceased' => ['bacs', 'is_deceased'],
+      'BACS, in the trash' => ['bacs', 'is_deleted'],
+      'SEPA, deceased' => ['sepa_core', 'is_deceased'],
+      'SEPA, in the trash' => ['sepa_core', 'is_deleted'],
+    ];
   }
 
   public function mandateSchemeProvider() {
