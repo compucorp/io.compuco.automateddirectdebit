@@ -72,10 +72,12 @@ class CRM_Automateddirectdebit_Job_DirectDebitEvents_PaymentCollectionEvent {
 
     $query = CRM_Utils_SQL_Select::from("civicrm_contribution c")
       ->join("cr", "INNER JOIN civicrm_contribution_recur cr ON c.contribution_recur_id = cr.id")
+      ->join("contact", "INNER JOIN civicrm_contact contact ON c.contact_id = contact.id")
       ->join("mandate", "INNER JOIN civicrm_value_external_dd_mandate_information mandate ON cr.id = mandate.entity_id")
       ->join("ppea", "INNER JOIN civicrm_value_payment_plan_extra_attributes ppea ON cr.id = ppea.entity_id")
       ->join("epi", "LEFT JOIN civicrm_value_external_dd_payment_information epi ON c.id = epi.entity_id")
       ->where("mandate.mandate_id IS NOT NULL")
+      ->where("contact.is_deceased = 0 AND contact.is_deleted = 0")
       ->where(
         $isBacs
           ? "mandate.mandate_scheme = @scheme"
